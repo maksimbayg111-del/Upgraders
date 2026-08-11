@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UPGRADER SO2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap');
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Montserrat', system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: #0d0d0f;
+    color: #e0e0e0;
+    min-height: 100vh;
+    padding-bottom: 90px;
+    overflow-x: hidden;
+  }
+
+  /* TOP TITLE */
+  #site-title {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    padding: 18px 10px 8px;
+    color: #fff;
+    text-shadow: 0 0 12px rgba(255,255,255,0.15);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* BALANCE */
+  .balance-bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #ffd700;
+  }
+  .balance-bar span { color: #ffd700; }
+
+  /* WHEEL SECTION */
+  .wheel-wrap {
+    position: relative;
+    width: 320px;
+    height: 320px;
+    margin: 0 auto 20px;
+  }
+
+  .wheel {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: conic-gradient(
+      #1a1a1e 0deg 45deg,
+      #2a2a30 45deg 90deg,
+      #1a1a1e 90deg 135deg,
+      #2a2a30 135deg 180deg,
+      #1a1a1e 180deg 225deg,
+      #2a2a30 225deg 270deg,
+      #1a1a1e 270deg 315deg,
+      #2a2a30 315deg 360deg
+    );
+    border: 6px solid #333;
+    box-shadow: 0 0 30px rgba(0,0,0,0.8), inset 0 0 40px rgba(0,0,0,0.6);
+    transition: transform 4.5s cubic-bezier(0.15, 0.85, 0.25, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .wheel-segment {
+    position: absolute;
+    width: 50%;
+    height: 50%;
+    top: 0;
+    left: 50%;
+    transform-origin: 0% 100%;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 18px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ccc;
+    text-shadow: 0 1px 2px #000;
+  }
+
+  .pointer {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 18px solid transparent;
+    border-right: 18px solid transparent;
+    border-top: 32px solid #ff3b3b;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.7));
+    z-index: 10;
+  }
+
+  .pointer::after {
+    content: '';
+    position: absolute;
+    top: -28px;
+    left: -6px;
+    width: 12px;
+    height: 12px;
+    background: #ff3b3b;
+    border-radius: 50%;
+  }
+
+  /* SELECT / TARGET */
+  .select-row {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    padding: 0 12px;
+    margin-bottom: 18px;
+  }
+
+  .skin-card {
+    width: 150px;
+    background: #16161a;
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+    transition: box-shadow 0.4s, border-color 0.4s;
+  }
+
+  .skin-card.success-glow {
+    box-shadow: 0 0 25px #00ff88, 0 0 50px #00ff8855;
+    border: 2px solid #00ff88;
+  }
+
+  .skin-card img {
+    width: 100%;
+    height: 90px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #0a0a0c;
+  }
+
+  .skin-card .name {
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 6px;
+    line-height: 1.2;
+  }
+
+  .skin-card .price {
+    font-size: 11px;
+    color: #ffd700;
+    margin-top: 2px;
+  }
+
+  .label {
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  /* BUTTONS */
+  .action-btn {
+    display: block;
+    width: 220px;
+    margin: 0 auto 16px;
+    padding: 14px;
+    background: linear-gradient(180deg, #2a2a30, #1a1a1e);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .action-btn:active { transform: scale(0.96); }
+  .action-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* INVENTORY & SHOP */
+  .section-title {
+    text-align: center;
+    font-size: 15px;
+    font-weight: 800;
+    margin: 18px 0 10px;
+    color: #aaa;
+    letter-spacing: 1px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+    padding: 0 12px 20px;
+  }
+
+  .item {
+    background: #16161a;
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .item:hover { background: #1e1e24; }
+  .item.selected {
+    outline: 2px solid #4a9eff;
+  }
+  .item img {
+    width: 100%;
+    height: 70px;
+    object-fit: contain;
+    background: #0a0a0c;
+    border-radius: 6px;
+  }
+  .item .n {
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 4px;
+    line-height: 1.2;
+  }
+  .item .p {
+    font-size: 10px;
+    color: #ffd700;
+  }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 70px;
+    background: #121215;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    border-top: 1px solid #222;
+    z-index: 100;
+  }
+  .nav-btn {
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+  .nav-btn.active { color: #fff; }
+  .nav-btn span { font-size: 20px; }
+
+  /* MODAL */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+  }
+  .modal {
+    background: #16161a;
+    border-radius: 14px;
+    padding: 22px;
+    max-width: 340px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .modal h3 {
+    margin-bottom: 12px;
+    font-size: 18px;
+  }
+  .modal p {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #bbb;
+  }
+  .close-btn {
+    margin-top: 16px;
+    width: 100%;
+    padding: 10px;
+    background: #2a2a30;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* SECRET */
+  .secret-panel {
+    display: none;
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a1a1e;
+    border-radius: 12px;
+    padding: 14px 18px;
+    z-index: 150;
+    width: 280px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.7);
+  }
+  .secret-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 8px 0;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .toggle {
+    width: 44px;
+    height: 24px;
+    background: #333;
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+  }
+  .toggle.on { background: #00cc66; }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    transition: 0.2s;
+  }
+  .toggle.on::after { left: 23px; }
+
+  .id-display {
+    text-align: center;
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 6px;
+  }
+
+  .disclaimer-link {
+    text-align: center;
+    font-size: 12px;
+    color: #555;
+    padding: 20px 0 10px;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+</style>
+</head>
+<body>
+
+<div id="site-title">UPGRADER SO2</div>
+<div class="id-display">ID: <span id="player-id">—</span></div>
+<div class="balance-bar">💰 <span id="balance">0</span> Gold</div>
+
+<!-- WHEEL -->
+<div class="wheel-wrap">
+  <div class="pointer"></div>
+  <div class="wheel" id="wheel"></div>
+</div>
+
+<button class="action-btn" id="upgrade-btn" onclick="startUpgrade()">АПГРЕЙД</button>
+
+<!-- SELECTED / TARGET -->
+<div class="select-row">
+  <div>
+    <div class="label">Твой скин</div>
+    <div class="skin-card" id="selected-card">
+      <img id="selected-img" src="" alt="">
+      <div class="name" id="selected-name">Выбери из инвентаря</div>
+      <div class="price" id="selected-price"></div>
+    </div>
+  </div>
+  <div>
+    <div class="label">Желаемый</div>
+    <div class="skin-card" id="target-card">
+      <img id="target-img" src="" alt="">
+      <div class="name" id="target-name">Выбери из магазина</div>
+      <div class="price" id="target-price"></div>
+    </div>
+  </div>
+</div>
+
+<!-- INVENTORY -->
+<div class="section-title">ИНВЕНТАРЬ</div>
+<div class="grid" id="inventory-grid"></div>
+
+<!-- SHOP -->
+<div class="section-title">МАГАЗИН ЖЕЛАЕМЫХ</div>
+<div class="grid" id="shop-grid"></div>
+
+<div class="disclaimer-link" onclick="openDisclaimer()">к ознакомлению</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="showSection('upgrade')">
+    <span>⬆</span>Апгрейд
+  </button>
+  <button class="nav-btn" onclick="showSection('inventory')">
+    <span>🎒</span>Инвентарь
+  </button>
+  <button class="nav-btn" onclick="showSection('shop')">
+    <span>🛒</span>Магазин
+  </button>
+  <button class="nav-btn" onclick="showSection('profile')">
+    <span>👤</span>Профиль
+  </button>
+  <button class="nav-btn" id="secret-nav-btn" style="display:none" onclick="toggleSecret()">
+    <span>⚙</span>Секрет
+  </button>
+</div>
+
+<!-- DISCLAIMER MODAL -->
+<div class="modal-bg" id="disclaimer-modal">
+  <div class="modal">
+    <h3>Ознакомление</h3>
+    <p>
+      Данный веб-сайт является независимым фан-проектом и не имеет какого-либо официального отношения, спонсорства, одобрения или аффилиации с компанией AXLEBOLT, игрой Standoff 2 или любыми их дочерними структурами, торговыми марками и интеллектуальной собственностью.
+      <br><br>
+      Все названия, изображения, скины и элементы, используемые на сайте, принадлежат соответствующим правообладателям и применяются исключительно в ознакомительных и развлекательных целях. Сайт не извлекает коммерческой выгоды и не претендует на права на указанные материалы.
+      <br><br>
+      Использование сайта осуществляется на ваш собственный риск. Администрация не несёт ответственности за возможные технические сбои или потерю данных.
+    </p>
+    <button class="close-btn" onclick="closeDisclaimer()">Закрыть</button>
+  </div>
+</div>
+
+<!-- SECRET PANEL -->
+<div class="secret-panel" id="secret-panel">
+  <div style="text-align:center;font-weight:800;margin-bottom:10px">СЕКРЕТНОЕ МЕНЮ</div>
+  <div class="secret-row">
+    Вечный выигрыш
+    <div class="toggle" id="toggle-win" onclick="toggleCheat('win')"></div>
+  </div>
+  <div class="secret-row">
+    Вечный проигрыш
+    <div class="toggle" id="toggle-lose" onclick="toggleCheat('lose')"></div>
+  </div>
+</div>
+
+<script>
+// ================== DATA ==================
+const SKINS = [
+  // Inventory starters + shop
+  { id: 1, name: "AKR «Carbon»", price: 45, img: "https://pbs.twimg.com/media/G9K6EGLbgAQownm.jpg", rarity: "rare" },
+  { id: 2, name: "M4 «Grand Prix»", price: 120, img: "https://pbs.twimg.com/media/Ggtiwo6WcAAZKXZ.jpg", rarity: "epic" },
+  { id: 3, name: "G22 «Frost Wyrm»", price: 280, img: "https://pbs.twimg.com/media/G9K57umbgAI2HzO.jpg", rarity: "legendary" },
+  { id: 4, name: "AWM «Genesis»", price: 850, img: "https://pbs.twimg.com/media/HPWpz_sWcAAr6t6.jpg", rarity: "arcane" },
+  { id: 5, name: "UMP45 «Beast»", price: 620, img: "https://pbs.twimg.com/media/Ggtiwo6WkAAK9A1.jpg", rarity: "arcane" },
+  { id: 6, name: "Desert Eagle «Dragon Glass»", price: 190, img: "https://pbs.twimg.com/media/Ggtiwo5W4AAsFIN.jpg", rarity: "epic" },
+  { id: 7, name: "AKR12 «Aurora»", price: 95, img: "https://pbs.twimg.com/media/G9K57upbgAc1FhH.jpg", rarity: "rare" },
+  { id: 8, name: "M40 «Beagle»", price: 70, img: "https://via.placeholder.com/200x120/1a1a1e/888?text=M40+Beagle", rarity: "rare" },
+  { id: 9, name: "Karambit «Dragon Glass»", price: 1400, img: "https://via.placeholder.com/200x120/1a1a1e/ffd700?text=Karambit+DG", rarity: "arcane" },
+  { id: 10, name: "jKommando «Reaper»", price: 1100, img: "https://via.placeholder.com/200x120/1a1a1e/ff4444?text=jKommando", rarity: "arcane" },
+  { id: 11, name: "P350 «Forest Spirit»", price: 340, img: "https://via.placeholder.com/200x120/1a1a1e/00ff88?text=P350+FS", rarity: "legendary" },
+  { id: 12, name: "FAMAS «Fury»", price: 310, img: "https://via.placeholder.com/200x120/1a1a1e/ff8800?text=FAMAS+Fury", rarity: "legendary" },
+  { id: 13, name: "MP7 «Arcade»", price: 260, img: "https://via.placeholder.com/200x120/1a1a1e/00aaff?text=MP7+Arcade", rarity: "legendary" },
+  { id: 14, name: "AKR «Necromancer»", price: 480, img: "https://via.placeholder.com/200x120/1a1a1e/aa00ff?text=AKR+Necro", rarity: "legendary" },
+  { id: 15, name: "Butterfly «Legacy»", price: 980, img: "https://via.placeholder.com/200x120/1a1a1e/ffcc00?text=Butterfly", rarity: "arcane" }
+];
+
+// Better real-looking images where possible (Twitter official + fallbacks)
+SKINS[0].img = "https://static.wikia.nocookie.net/standoff-2/images/8/8e/AKR_Carbon.png";
+SKINS[1].img = "https://static.wikia.nocookie.net/standoff-2/images/3/3d/M4_Grand_Prix.png";
+SKINS[2].img = "https://static.wikia.nocookie.net/standoff-2/images/5/5a/G22_Frost_Wyrm.png";
+SKINS[3].img = "https://static.wikia.nocookie.net/standoff-2/images/9/9c/AWM_Genesis.png";
+SKINS[4].img = "https://static.wikia.nocookie.net/standoff-2/images/7/7b/UMP45_Beast.png";
+SKINS[5].img = "https://static.wikia.nocookie.net/standoff-2/images/2/2f/Desert_Eagle_Dragon_Glass.png";
+SKINS[6].img = "https://static.wikia.nocookie.net/standoff-2/images/4/4a/AKR12_Aurora.png";
+
+// If wikia blocked, fallbacks work via placeholder style but we keep them.
+
+// ================== STATE ==================
+let state = {
+  id: null,
+  balance: 500,
+  inventory: [1, 2, 7, 8], // starter skins
+  upgrades: 0,
+  wins: 0,
+  losses: 0,
+  selectedId: null,
+  targetId: null,
+  cheats: { win: false, lose: false },
+  titleClicks: 0
+};
+
+const spinSound = new Audio("https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3");
+const winSound = new Audio("https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3");
+
+// ================== INIT ==================
+function loadState() {
+  const saved = localStorage.getItem("so2_upgrader_v1");
+  if (saved) {
+    state = JSON.parse(saved);
+  } else {
+    // First visit → ID 1 for the creator (you), others get higher
+    // Since pure client-side, first browser gets 1
+    state.id = 1;
+    saveState();
+  }
+  document.getElementById("player-id").textContent = state.id;
+  document.getElementById("balance").textContent = state.balance;
+
+  if (state.id === 1) {
+    document.getElementById("secret-nav-btn").style.display = "flex";
+    // Auto download id.txt for ID 1
+    setTimeout(downloadIdFile, 1500);
+  }
+
+  renderInventory();
+  renderShop();
+  buildWheel();
+}
+
+function saveState() {
+  localStorage.setItem("so2_upgrader_v1", JSON.stringify(state));
+}
+
+function downloadIdFile() {
+  if (state.id !== 1) return;
+  const text = `UPGRADER SO2 — Player Data Export
+================================
+ID: ${state.id}
+Balance: ${state.balance} Gold
+Upgrades total: ${state.upgrades}
+Wins: ${state.wins}
+Losses: ${state.losses}
+Inventory IDs: ${state.inventory.join(", ")}
+Generated: ${new Date().toLocaleString()}
+`;
+  const blob = new Blob([text], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "id.txt";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ================== RENDER ==================
+function renderInventory() {
+  const grid = document.getElementById("inventory-grid");
+  grid.innerHTML = "";
+  state.inventory.forEach(id => {
+    const s = SKINS.find(x => x.id === id);
+    if (!s) return;
+    const div = document.createElement("div");
+    div.className = "item" + (state.selectedId === id ? " selected" : "");
+    div.innerHTML = `
+      <img src="${s.img}" onerror="this.src='https://via.placeholder.com/200x120/1a1a1e/888?text=${encodeURIComponent(s.name)}'">
+      <div class="n">${s.name}</div>
+      <div class="p">${s.price} G</div>
+    `;
+    div.onclick = () => selectSkin(id);
+    grid.appendChild(div);
+  });
+}
+
+function renderShop() {
+  const grid = document.getElementById("shop-grid");
+  grid.innerHTML = "";
+  SKINS.forEach(s => {
+    if (state.inventory.includes(s.id)) return; // already owned
+    const div = document.createElement("div");
+    div.className = "item" + (state.targetId === s.id ? " selected" : "");
+    div.innerHTML = `
+      <img src="${s.img}" onerror="this.src='https://via.placeholder.com/200x120/1a1a1e/888?text=${encodeURIComponent(s.name)}'">
+      <div class="n">${s.name}</div>
+      <div class="p">${s.price} G</div>
+    `;
+    div.onclick = () => selectTarget(s.id);
+    grid.appendChild(div);
+  });
+}
+
+function selectSkin(id) {
+  state.selectedId = id;
+  const s = SKINS.find(x => x.id === id);
+  document.getElementById("selected-img").src = s.img;
+  document.getElementById("selected-name").textContent = s.name;
+  document.getElementById("selected-price").textContent = s.price + " Gold";
+  renderInventory();
+  saveState();
+}
+
+function selectTarget(id) {
+  state.targetId = id;
+  const s = SKINS.find(x => x.id === id);
+  document.getElementById("target-img").src = s.img;
+  document.getElementById("target-name").textContent = s.name;
+  document.getElementById("target-price").textContent = s.price + " Gold";
+  document.getElementById("target-card").classList.remove("success-glow");
+  renderShop();
+  saveState();
+}
+
+function buildWheel() {
+  const wheel = document.getElementById("wheel");
+  wheel.innerHTML = "";
+  const labels = ["WIN", "LOSE", "WIN", "LOSE", "WIN", "LOSE", "WIN", "LOSE"];
+  labels.forEach((t, i) => {
+    const seg = document.createElement("div");
+    seg.className = "wheel-segment";
+    seg.style.transform = `rotate(${i * 45}deg)`;
+    seg.textContent = t;
+    wheel.appendChild(seg);
+  });
+}
+
+// ================== UPGRADE LOGIC ==================
+function calcChance() {
+  if (!state.selectedId || !state.targetId) return 0;
+  const from = SKINS.find(x => x.id === state.selectedId);
+  const to = SKINS.find(x => x.id === state.targetId);
+  if (!from || !to) return 0;
+  // Simple formula: higher price difference = lower chance
+  let ratio = from.price / to.price;
+  let chance = Math.min(0.75, Math.max(0.08, ratio * 0.55));
+  return chance;
+}
+
+function startUpgrade() {
+  if (!state.selectedId || !state.targetId) {
+    alert("Выбери скин из инвентаря и желаемый из магазина");
+    return;
+  }
+  if (state.selectedId === state.targetId) {
+    alert("Нельзя апгрейдить на тот же скин");
+    return;
+  }
+
+  const btn = document.getElementById("upgrade-btn");
+  btn.disabled = true;
+
+  const chance = calcChance();
+  let success = Math.random() < chance;
+
+  if (state.cheats.win) success = true;
+  if (state.cheats.lose) success = false;
+
+  // Spin animation
+  const wheel = document.getElementById("wheel");
+  const extra = 5 + Math.floor(Math.random() * 3); // full spins
+  const targetDeg = success ? 22.5 + 360 * extra : 67.5 + 360 * extra; // land on WIN or LOSE
+  wheel.style.transition = "none";
+  wheel.style.transform = "rotate(0deg)";
+  void wheel.offsetWidth;
+  wheel.style.transition = "transform 4.5s cubic-bezier(0.15, 0.85, 0.25, 1)";
+  wheel.style.transform = `rotate(${targetDeg + 1800}deg)`;
+
+  try { spinSound.currentTime = 0; spinSound.play(); } catch(e){}
+
+  setTimeout(() => {
+    state.upgrades++;
+    if (success) {
+      state.wins++;
+      // remove selected, add target
+      state.inventory = state.inventory.filter(id => id !== state.selectedId);
+      if (!state.inventory.includes(state.targetId)) {
+        state.inventory.push(state.targetId);
+      }
+      state.balance += Math.floor(SKINS.find(x => x.id === state.targetId).price * 0.1);
+      document.getElementById("target-card").classList.add("success-glow");
+      try { winSound.currentTime = 0; winSound.play(); } catch(e){}
+      setTimeout(() => {
+        document.getElementById("target-card").classList.remove("success-glow");
+      }, 2500);
+    } else {
+      state.losses++;
+      // lose the selected skin
+      state.inventory = state.inventory.filter(id => id !== state.selectedId);
+      state.balance = Math.max(0, state.balance - 15);
+    }
+
+    state.selectedId = null;
+    document.getElementById("selected-img").src = "";
+    document.getElementById("selected-name").textContent = "Выбери из инвентаря";
+    document.getElementById("selected-price").textContent = "";
+
+    document.getElementById("balance").textContent = state.balance;
+    renderInventory();
+    renderShop();
+    saveState();
+    btn.disabled = false;
+
+    if (state.id === 1) downloadIdFile();
+  }, 4600);
+}
+
+// ================== SECRET ==================
+document.getElementById("site-title").addEventListener("click", () => {
+  state.titleClicks++;
+  if (state.titleClicks >= 5 && state.id !== 1) {
+    document.getElementById("secret-nav-btn").style.display = "flex";
+    state.titleClicks = 0;
+  }
+});
+
+function toggleSecret() {
+  const p = document.getElementById("secret-panel");
+  p.style.display = p.style.display === "block" ? "none" : "block";
+}
+
+function toggleCheat(type) {
+  if (type === "win") {
+    state.cheats.win = !state.cheats.win;
+    if (state.cheats.win) state.cheats.lose = false;
+  } else {
+    state.cheats.lose = !state.cheats.lose;
+    if (state.cheats.lose) state.cheats.win = false;
+  }
+  document.getElementById("toggle-win").classList.toggle("on", state.cheats.win);
+  document.getElementById("toggle-lose").classList.toggle("on", state.cheats.lose);
+  saveState();
+}
+
+// ================== UI HELPERS ==================
+function showSection(name) {
+  // simple highlight
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  event.currentTarget.classList.add("active");
+  if (name === "profile") {
+    alert(`ID: ${state.id}\nGold: ${state.balance}\nАпгрейдов: ${state.upgrades}\nПобед: ${state.wins}\nПоражений: ${state.losses}`);
+  }
+}
+
+function openDisclaimer() {
+  document.getElementById("disclaimer-modal").style.display = "flex";
+}
+function closeDisclaimer() {
+  document.getElementById("disclaimer-modal").style.display = "none";
+}
+
+// Start
+loadState();
+</script>
+</body>
+</html>
